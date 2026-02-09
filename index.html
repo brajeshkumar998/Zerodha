@@ -1,28 +1,24 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="UTF-8">
-<title>Zerodha Portfolio Tracker</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
+<title>Equity Trading & Brokerage Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 body{font-family:Arial;background:#f4f6f8;padding:10px}
-h1,h2{margin-top:20px}
 .card{background:#fff;padding:15px;border-radius:8px;margin-bottom:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
-input,select,button{padding:8px}
-button{background:#1976d2;color:#fff;border:none;border-radius:4px;cursor:pointer}
-button.danger{background:#c62828}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{background:#1976d2;color:#fff;border:none;padding:8px;border-radius:4px;cursor:pointer}
 button.warn{background:#ef6c00}
-button.gray{background:#555}
+button.danger{background:#c62828}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border:1px solid #ccc;padding:6px;text-align:center}
 th{background:#eee}
-.open{color:green;font-weight:bold}
-.closed{color:red;font-weight:bold}
 .hidden{display:none}
 .center{max-width:420px;margin:auto}
+.open{color:green;font-weight:bold}
+.closed{color:red;font-weight:bold}
 </style>
 </head>
 
@@ -30,279 +26,244 @@ th{background:#eee}
 
 <!-- LOGIN -->
 <div id="loginBox" class="card center">
-<h2>🔐 Portfolio Login</h2>
-<input id="loginUser" placeholder="Login ID">
+<h2>Login</h2>
+<input id="loginUser" placeholder="User">
 <input id="loginPass" type="password" placeholder="Password">
 <button onclick="login()">Login</button>
-<button class="gray" onclick="forgotPassword()">Forgot Password?</button>
-<hr>
-<h3>New User</h3>
-<input id="regUser" placeholder="New Login ID">
-<input id="regPass" type="password" placeholder="New Password">
-<button onclick="register()">Register</button>
 </div>
 
-<!-- APP -->
 <div id="app" class="hidden">
 
-<h1>📊 Zerodha Portfolio Tracker</h1>
-<button class="warn" onclick="logout()">Logout</button>
-
-<h2>1️⃣ Funds & Ledger</h2>
+<!-- FUNDS -->
+<h2>Funds</h2>
 <div class="card grid">
-<input type="number" id="openingBalance" placeholder="Opening Balance">
-<button onclick="setOpening()">Set Opening</button>
-
-<input type="date" id="fundDate">
-<input type="number" id="fundAmt" placeholder="Amount">
-<select id="fundType"><option>Add</option><option>Withdraw</option></select>
-<button onclick="addFund()">Submit</button>
-<button class="warn" onclick="clearFunds()">Clear Funds</button>
-<button onclick="downloadFunds()">⬇ Download Ledger</button>
+<input id="fundDate" type="date">
+<input id="fundAmt" type="number" placeholder="Amount">
+<button onclick="addFund()">Add Fund</button>
+<button class="warn" onclick="withdrawFund()">Withdraw</button>
 </div>
 
-<h3>Available Balance: ₹ <span id="balance">0</span></h3>
+<h3>Opening Balance ₹ <span id="opening">0</span></h3>
+<h3>Available Balance ₹ <span id="bal">0</span></h3>
 
+<!-- DELIVERY -->
+<h2>Delivery BUY</h2>
+<div class="card grid">
+<input id="dDate" type="date">
+<input id="dSym" placeholder="Symbol">
+<input id="dPrice" type="number" placeholder="Price">
+<input id="dQty" type="number" placeholder="Qty">
+<button onclick="deliveryBuy()">Buy</button>
+</div>
+
+<h2>Delivery SELL (FIFO)</h2>
+<div class="card grid">
+<select id="dSellSym"></select>
+<input id="dSellDate" type="date">
+<input id="dSellPrice" type="number" placeholder="Price">
+<input id="dSellQty" type="number" placeholder="Qty">
+<button onclick="deliverySell()">Sell</button>
+</div>
+
+<!-- INTRADAY -->
+<h2>Intraday (BUY / SELL / SHORT)</h2>
+<div class="card grid">
+<input id="iDate" type="date">
+<input id="iSym" placeholder="Symbol">
+<select id="iSide">
+<option>BUY</option>
+<option>SELL</option>
+</select>
+<input id="iPrice" type="number" placeholder="Price">
+<input id="iQty" type="number" placeholder="Qty">
+<button onclick="intradayTrade()">Execute</button>
+</div>
+
+<!-- HOLDINGS -->
+<h2>Holdings</h2>
 <div class="card">
 <table>
-<thead>
-<tr><th>ID</th><th>Date</th><th>Type</th><th>Amount</th><th>Balance</th></tr>
-</thead>
-<tbody id="fundBody"></tbody>
+<thead><tr><th>Symbol</th><th>Qty</th><th>Status</th></tr></thead>
+<tbody id="holdBody"></tbody>
 </table>
 </div>
 
-<h2>2️⃣ Delivery BUY</h2>
-<div class="card grid">
-<input type="date" id="buyDate">
-<input id="symbol" placeholder="Symbol">
-<input type="number" id="buyPrice" placeholder="Buy Price">
-<input type="number" id="buyQty" placeholder="Quantity">
-<button onclick="addBuy()">Add Buy</button>
-</div>
-
-<h2>3️⃣ Delivery SELL</h2>
-<div class="card grid">
-<select id="holdingSelect"></select>
-<input type="date" id="sellDate">
-<input type="number" id="sellPrice" placeholder="Sell Price">
-<input type="number" id="sellQty" placeholder="Sell Quantity">
-<button onclick="addSell()">Sell</button>
-</div>
-
-<h2>4️⃣ Intraday</h2>
-<div class="card grid">
-<input type="date" id="iDate">
-<input id="iSymbol" placeholder="Symbol">
-<input type="number" id="iBuy" placeholder="Buy Price">
-<input type="number" id="iSell" placeholder="Sell Price">
-<input type="number" id="iQty" placeholder="Quantity">
-<button onclick="addIntraday()">Add Intraday</button>
-</div>
-
-<h2>5️⃣ Holdings</h2>
+<!-- TRADES -->
+<h2>Trades</h2>
 <div class="card">
 <table>
 <thead>
-<tr>
-<th>ID</th><th>Symbol</th><th>Buy Date</th>
-<th>Buy Price</th><th>Bought</th>
-<th>Sold</th><th>Available</th><th>Status</th>
-</tr>
-</thead>
-<tbody id="holdingBody"></tbody>
-</table>
-</div>
-
-<h2>6️⃣ Trade History</h2>
-<div class="card">
-<table>
-<thead>
-<tr>
-<th>ID</th><th>Date</th><th>Type</th><th>Symbol</th>
-<th>Buy</th><th>Sell</th><th>Qty</th>
-<th>Charges</th><th>P&L</th><th>Action</th>
-</tr>
+<tr><th>ID</th><th>Date</th><th>Type</th><th>Symbol</th>
+<th>Price</th><th>Qty</th><th>Charges</th><th>P&L</th><th>❌</th></tr>
 </thead>
 <tbody id="tradeBody"></tbody>
 </table>
-<button class="warn" onclick="clearTrades()">Clear Trades</button>
-<button onclick="downloadTrades()">⬇ Download Trades</button>
 </div>
 
-<h3>Total Realized P&L: ₹ <span id="totalPL">0</span></h3>
-<h3>Next Day Opening Balance: ₹ <span id="nextOpen">0</span></h3>
+<h3>Total Realized P&L ₹ <span id="pl">0</span></h3>
 
-<button class="danger" onclick="resetAll()">RESET ALL</button>
+<!-- BROKERAGE CALCULATOR -->
+<h2>Brokerage Calculator</h2>
+<div class="card grid">
+<select id="bcType">
+<option value="delivery">Equity Delivery</option>
+<option value="intraday">Equity Intraday</option>
+</select>
+<select id="bcEx">
+<option value="NSE">NSE</option>
+<option value="BSE">BSE</option>
+</select>
+<input id="bcBuy" type="number" placeholder="Buy Price">
+<input id="bcSell" type="number" placeholder="Sell Price">
+<input id="bcQty" type="number" placeholder="Qty">
+<button onclick="calcBrokerage()">Calculate</button>
+</div>
+
+<div class="card">
+<table>
+<tr><th>Brokerage</th><td id="bcb">0</td></tr>
+<tr><th>STT</th><td id="bcstt">0</td></tr>
+<tr><th>Exchange</th><td id="bctxn">0</td></tr>
+<tr><th>SEBI</th><td id="bcsebi">0</td></tr>
+<tr><th>Stamp</th><td id="bcstamp">0</td></tr>
+<tr><th>GST</th><td id="bcgst">0</td></tr>
+<tr><th><b>Total Charges</b></th><td id="bctotal"><b>0</b></td></tr>
+<tr><th><b>Net P&L</b></th><td id="bcpl"><b>0</b></td></tr>
+</table>
+</div>
+
+<button class="danger" onclick="resetAll()">RESET USER</button>
+
 </div>
 
 <script>
-let currentUser=null;
-const k=x=>currentUser+"_"+x;
-let balance=0,fundLedger=[],holdings=[],trades=[],seq=1;
-const genID=()=>String(seq++).padStart(3,"0");
+let openingBal=0,balance=0,seq=1;
+let deliveryLots=[],trades=[],intradayPos={};
 
-/* ---------- AUTH ---------- */
-function register(){
- if(!regUser.value||!regPass.value)return alert("Enter details");
- if(localStorage.getItem("user_"+regUser.value))return alert("User exists");
- localStorage.setItem("user_"+regUser.value,regPass.value);
- alert("Registered successfully");
-}
+const id=()=>String(seq++).padStart(4,"0");
+
 function login(){
- if(localStorage.getItem("user_"+loginUser.value)!==loginPass.value)
-  return alert("Invalid login");
- currentUser=loginUser.value;
  loginBox.classList.add("hidden");
  app.classList.remove("hidden");
- load();render();
-}
-function logout(){location.reload();}
-function forgotPassword(){
- let u=prompt("Enter your Login ID");
- if(!localStorage.getItem("user_"+u))return alert("User not found");
- let p=prompt("Enter NEW password");
- if(!p)return;
- localStorage.setItem("user_"+u,p);
- alert("Password reset successfully");
-}
-
-/* ---------- STORAGE ---------- */
-function load(){
- balance=+localStorage.getItem(k("balance"))||0;
- fundLedger=JSON.parse(localStorage.getItem(k("fundLedger"))||"[]");
- holdings=JSON.parse(localStorage.getItem(k("holdings"))||"[]");
- trades=JSON.parse(localStorage.getItem(k("trades"))||"[]");
- seq=+localStorage.getItem(k("seq"))||1;
-}
-function save(){
- localStorage.setItem(k("balance"),balance);
- localStorage.setItem(k("fundLedger"),JSON.stringify(fundLedger));
- localStorage.setItem(k("holdings"),JSON.stringify(holdings));
- localStorage.setItem(k("trades"),JSON.stringify(trades));
- localStorage.setItem(k("seq"),seq);
  render();
 }
 
-/* ---------- LEDGER ---------- */
-function updateLedger(type,amount){
- fundLedger.push({id:genID(),date:new Date().toISOString().slice(0,10),type,amount,balance});
-}
-
-/* ---------- CHARGES ---------- */
-function deliveryCharges(b,s,q){
- let t=(b+s)*q;
- return +(0.001*t+t*0.0000297+t*0.000001+b*q*0.00015+0.18*(t*0.0000297+t*0.000001)).toFixed(2);
-}
-function intradayCharges(b,s,q){
- let t=(b+s)*q;
- let bro=Math.min(t*0.0003,20);
- return +(bro+s*q*0.00025+t*0.0000297+t*0.000001+b*q*0.00003+0.18*(bro+t*0.0000297+t*0.000001)).toFixed(2);
-}
-
-/* ---------- CORE ---------- */
-function setOpening(){
- balance=+openingBalance.value;
- fundLedger=[];
- updateLedger("Opening",balance);
- save();
-}
+/* FUNDS */
 function addFund(){
- let a=+fundAmt.value;
- fundType.value==="Add"?balance+=a:balance-=a;
- updateLedger(fundType.value,a);
- save();
+ openingBal+=+fundAmt.value;
+ balance+=+fundAmt.value;
+ render();
 }
-function clearFunds(){fundLedger=[];balance=0;save();}
+function withdrawFund(){
+ openingBal-=(+fundAmt.value);
+ balance-=(+fundAmt.value);
+ render();
+}
 
-function addBuy(){
- holdings.push({id:genID(),symbol:symbol.value,buyDate:buyDate.value,buyPrice:+buyPrice.value,buyQty:+buyQty.value,soldQty:0});
- trades.push({id:genID(),date:buyDate.value,type:"DELIVERY BUY",symbol:symbol.value,buy:buyPrice.value,sell:"-",qty:buyQty.value,charges:0,pl:0});
- save();
+/* DELIVERY */
+function deliveryBuy(){
+ deliveryLots.push({sym:dSym.value,price:+dPrice.value,qty:+dQty.value});
+ trades.push({id:id(),date:dDate.value,type:"DELIVERY BUY",sym:dSym.value,price:+dPrice.value,qty:+dQty.value,chg:0,pl:0});
+ render();
 }
-function addSell(){
- let h=holdings.find(x=>x.id===holdingSelect.value);
- let q=+sellQty.value;
- let same=h.buyDate===sellDate.value;
- let c=same?intradayCharges(h.buyPrice,+sellPrice.value,q):deliveryCharges(h.buyPrice,+sellPrice.value,q);
- let pl=(+sellPrice.value-h.buyPrice)*q-c;
+
+function deliverySell(){
+ let sym=dSellSym.value,qty=+dSellQty.value,sp=+dSellPrice.value;
+ let rem=qty,pl=0,chg=0;
+ for(let l of deliveryLots){
+  if(l.sym!==sym||!rem||l.qty<=0)continue;
+  let t=Math.min(l.qty,rem);
+  let c=0.001*(l.price+sp)*t;
+  pl+=(sp-l.price)*t-c;
+  chg+=c;
+  l.qty-=t; rem-=t;
+ }
+ if(rem) return alert("Not enough qty");
  balance+=pl;
- updateLedger("P&L - Delivery Sell",pl);
- h.soldQty+=q;
- trades.push({id:genID(),date:sellDate.value,type:same?"DELIVERY SELL (INTRADAY)":"DELIVERY SELL",symbol:h.symbol,buy:h.buyPrice,sell:sellPrice.value,qty:q,charges:c,pl});
- save();
+ trades.push({id:id(),date:dSellDate.value,type:"DELIVERY SELL",sym,price:sp,qty,chg,pl});
+ render();
 }
-function addIntraday(){
- let c=intradayCharges(+iBuy.value,+iSell.value,+iQty.value);
- let pl=(+iSell.value-+iBuy.value)*iQty.value-c;
- balance+=pl;
- updateLedger("P&L - Intraday",pl);
- trades.push({id:genID(),date:iDate.value,type:"INTRADAY",symbol:iSymbol.value,buy:iBuy.value,sell:iSell.value,qty:iQty.value,charges:c,pl});
- save();
-}
-function deleteTrade(id){
- let t=trades.find(x=>x.id===id);
- balance-=t.pl;
- updateLedger("Trade Reversal",-t.pl);
- trades=trades.filter(x=>x.id!==id);
- save();
-}
-function clearTrades(){trades=[];holdings=[];save();}
-function resetAll(){localStorage.clear();location.reload();}
 
-/* ---------- DOWNLOAD ---------- */
-function downloadCSV(data,filename){
- let csv=Object.keys(data[0]).join(",")+"\n";
- data.forEach(r=>csv+=Object.values(r).join(",")+"\n");
- let a=document.createElement("a");
- a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
- a.download=filename;
- a.click();
-}
-function downloadTrades(){ if(trades.length)downloadCSV(trades,"trades.csv"); }
-function downloadFunds(){ if(fundLedger.length)downloadCSV(fundLedger,"ledger.csv"); }
+/* INTRADAY */
+function intradayTrade(){
+ let s=iSym.value,p=+iPrice.value,q=+iQty.value,side=iSide.value;
+ if(!intradayPos[s])intradayPos[s]={qty:0,avg:0};
+ let pos=intradayPos[s],pl=0;
+ let chg=Math.min(0.0003*p*q,20)+Math.min(0.0003*p*q,20);
 
-/* ---------- RENDER ---------- */
-function blockedAmount(){
- let b=0;
- holdings.forEach(h=>{
-  let open=h.buyQty-h.soldQty;
-  if(open>0)b+=open*h.buyPrice;
- });
- return b;
+ if(side==="BUY"){
+  if(pos.qty<0){let c=Math.min(q,-pos.qty);pl+=(pos.avg-p)*c;pos.qty+=c;q-=c;}
+  if(q){pos.avg=(pos.avg*pos.qty+p*q)/(pos.qty+q);pos.qty+=q;}
+ }else{
+  if(pos.qty>0){let c=Math.min(q,pos.qty);pl+=(p-pos.avg)*c;pos.qty-=c;q-=c;}
+  if(q){pos.avg=p;pos.qty-=q;}
+ }
+
+ pl-=chg; balance+=pl;
+ trades.push({id:id(),date:iDate.value,type:"INTRADAY "+side,sym:s,price:p,qty:+iQty.value,chg,pl});
+ render();
 }
+
+/* DELETE TRADE (ONLY REVERSE P&L) */
+function delTrade(i){
+ balance-=trades[i].pl;
+ trades.splice(i,1);
+ render();
+}
+
+/* BROKERAGE CALC */
+function calcBrokerage(){
+ let b=+bcBuy.value,s=+bcSell.value,q=+bcQty.value;
+ let bv=b*q,sv=s*q,t=bv+sv;
+ let br=bcType.value==="intraday"?Math.min(0.0003*bv,20)+Math.min(0.0003*sv,20):0;
+ let stt=bcType.value==="delivery"?0.001*t:0.00025*sv;
+ let txn=(bcEx.value==="NSE"?0.0000297:0.0000375)*t;
+ let sebi=t*0.000001;
+ let stamp=bcType.value==="delivery"?0.00015*bv:0.00003*bv;
+ let gst=0.18*(br+txn+sebi);
+ let total=br+stt+txn+sebi+stamp+gst;
+ bcb.innerText=br.toFixed(2);
+ bcstt.innerText=stt.toFixed(2);
+ bctxn.innerText=txn.toFixed(2);
+ bcsebi.innerText=sebi.toFixed(2);
+ bcstamp.innerText=stamp.toFixed(2);
+ bcgst.innerText=gst.toFixed(2);
+ bctotal.innerText=total.toFixed(2);
+ bcpl.innerText=((sv-bv)-total).toFixed(2);
+}
+
+/* RENDER */
 function render(){
- balanceSpan.innerText=balance.toFixed(2);
- fundBody.innerHTML=fundLedger.map(f=>`<tr><td>${f.id}</td><td>${f.date}</td><td>${f.type}</td><td>${f.amount.toFixed(2)}</td><td>${f.balance.toFixed(2)}</td></tr>`).join("");
+ opening.innerText=openingBal.toFixed(2);
+ bal.innerText=balance.toFixed(2);
 
- holdingBody.innerHTML="";holdingSelect.innerHTML="";
- holdings.forEach(h=>{
-  let a=h.buyQty-h.soldQty;
-  holdingBody.innerHTML+=`<tr>
-  <td>${h.id}</td><td>${h.symbol}</td><td>${h.buyDate}</td>
-  <td>${h.buyPrice}</td><td>${h.buyQty}</td>
-  <td>${h.soldQty}</td><td>${a}</td>
-  <td class="${a?'open':'closed'}">${a?'Open':'Closed'}</td></tr>`;
-  if(a>0)holdingSelect.innerHTML+=`<option value="${h.id}">${h.symbol} (${a})</option>`;
+ let h={};
+ deliveryLots.forEach(l=>h[l.sym]=(h[l.sym]||0)+l.qty);
+ holdBody.innerHTML="";
+ dSellSym.innerHTML="";
+ Object.keys(h).forEach(s=>{
+  holdBody.innerHTML+=`<tr><td>${s}</td><td>${h[s]}</td>
+  <td class="${h[s]?'open':'closed'}">${h[s]?'Open':'Closed'}</td></tr>`;
+  if(h[s]>0)dSellSym.innerHTML+=`<option>${s}</option>`;
  });
 
  let total=0;
- tradeBody.innerHTML=trades.map(t=>{
+ tradeBody.innerHTML=trades.map((t,i)=>{
   total+=t.pl;
   return `<tr>
   <td>${t.id}</td><td>${t.date}</td><td>${t.type}</td>
-  <td>${t.symbol}</td><td>${t.buy}</td><td>${t.sell}</td>
-  <td>${t.qty}</td><td>${t.charges.toFixed(2)}</td>
-  <td>${t.pl.toFixed(2)}</td>
-  <td><button class="danger" onclick="deleteTrade('${t.id}')">X</button></td>
-  </tr>`;
+  <td>${t.sym}</td><td>${t.price}</td><td>${t.qty}</td>
+  <td>${t.chg.toFixed(2)}</td><td>${t.pl.toFixed(2)}</td>
+  <td><button class="danger" onclick="delTrade(${i})">X</button></td></tr>`;
  }).join("");
-
- totalPL.innerText=total.toFixed(2);
- nextOpen.innerText=(balance-blockedAmount()).toFixed(2);
+ pl.innerText=total.toFixed(2);
 }
 
-const balanceSpan=document.getElementById("balance");
+function resetAll(){
+ openingBal=balance=0;seq=1;
+ deliveryLots=[];trades=[];intradayPos={};
+ render();
+}
 </script>
 </body>
 </html>
